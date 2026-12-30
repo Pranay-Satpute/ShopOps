@@ -1,0 +1,52 @@
+services:
+  shopops-api:
+    build: .
+    container_name: shopops-api
+    depends_on:
+      postgres-clean:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-clean:5432/shopops
+      DB_USERNAME: ${DB_USERNAME:-shopops}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+      SERVER_PORT: "8080"
+    ports:
+      - "8080:8080"
+
+  postgres:
+    image: postgres:16
+    container_name: shopops-postgres
+    environment:
+      POSTGRES_DB: shopops
+      POSTGRES_USER: ${DB_USERNAME:-shopops}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+    ports:
+      - "5432:5432"
+    volumes:
+      - shopops-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopops -d shopops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-clean:
+    image: postgres:16
+    container_name: shopops-postgres-clean
+    environment:
+      POSTGRES_DB: shopops
+      POSTGRES_USER: ${DB_USERNAME:-shopops}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+    ports:
+      - "5433:5432"
+    volumes:
+      - shopops-postgres-clean-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopops -d shopops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  shopops-postgres-data:
+  shopops-postgres-clean-data:
